@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Library Management System</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif}
+body{background:#f3f5f9;color:#263248}
+.sidebar{width:245px;height:100vh;position:fixed;background:#142238;color:white;padding:25px 15px}
+.logo{font-size:21px;font-weight:bold;color:#e8b85c;margin-bottom:30px}
+.sidebar button{display:block;width:100%;padding:13px;border:0;background:transparent;color:#dce5ef;text-align:left;border-radius:8px;margin:5px 0;cursor:pointer}
+.sidebar button:hover,.sidebar button.active{background:#304866;color:#e8b85c}
+.main{margin-left:245px;padding:25px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;gap:12px}
+.page{display:none}.page.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:18px;margin-bottom:25px}
+.card,.panel{background:white;padding:22px;border-radius:12px;box-shadow:0 3px 15px #00000008;margin-bottom:20px}
+.card{border-left:4px solid #e8b85c}
+.card p{color:#7b8796;font-size:14px}
+.card h2{font-size:28px;margin-top:12px;color:#142238}
+.panel{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:13px;border-bottom:1px solid #edf0f4;text-align:left;font-size:14px}
+th{background:#f5f7fa;color:#59677c}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+input,select{padding:11px;border:1px solid #dce1e8;border-radius:7px;outline:none;max-width:100%}
+.controls input{width:260px}
+.primary{background:#142f50;color:white;border:0;padding:11px 17px;border-radius:7px;cursor:pointer}
+.primary:hover{background:#294e76}
+.danger{background:#dc3545;color:white;border:0;padding:7px 10px;border-radius:5px;cursor:pointer}
+.small{background:#e8b85c;color:#142238;border:0;padding:7px 10px;border-radius:5px;cursor:pointer;margin:2px}
+.status{padding:6px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.Available,.Returned{background:#dcfce7;color:#15803d}
+.Issued{background:#dbeafe;color:#1d4ed8}
+.Overdue{background:#fee2e2;color:#b91c1c}
+.modal{display:none;position:fixed;inset:0;background:#0009;z-index:10;justify-content:center;align-items:center;padding:15px}
+.modal-content{background:white;padding:25px;border-radius:12px;width:100%;max-width:550px;max-height:90vh;overflow-y:auto}
+.modal-header{display:flex;justify-content:space-between;margin-bottom:20px}
+.close{background:none;border:0;font-size:25px;cursor:pointer}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.form-group{margin-bottom:15px}
+.form-group label{display:block;margin-bottom:7px;font-weight:600;font-size:14px}
+.form-group input,.form-group select{width:100%}
+.report{background:#142238;color:white;padding:25px;border-radius:12px}
+.report h2{color:#e8b85c;margin-bottom:15px}
+.bar{height:12px;background:#ddd;border-radius:10px;margin:15px 0;overflow:hidden}
+.bar div{height:100%;background:#e8b85c}
+#toast{display:none;position:fixed;bottom:20px;right:20px;background:#142238;color:white;padding:14px 20px;border-radius:8px;z-index:20}
+@media(max-width:750px){
+.sidebar{width:100%;height:auto;position:relative;padding:12px}
+.logo{margin-bottom:10px}
+.sidebar button{display:inline-block;width:auto;padding:9px;font-size:12px}
+.main{margin-left:0;padding:15px}
+.form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+<div class="logo">📚 SMART LIBRARY</div>
+<button class="active" onclick="showPage('dashboard',this)">▦ Dashboard</button>
+<button onclick="showPage('books',this)">📖 Book Management</button>
+<button onclick="showPage('students',this)">👨‍🎓 Students</button>
+<button onclick="showPage('issue',this)">📤 Issue Books</button>
+<button onclick="showPage('transactions',this)">📋 Transactions</button>
+<button onclick="showPage('reports',this)">📊 Reports</button>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+<div>
+<h2 id="pageTitle">Library Dashboard</h2>
+<p>Library Management System</p>
+</div>
+<div>👤 Admin Panel</div>
+</header>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="page active">
+<div class="cards">
+<div class="card"><p>Total Books</p><h2 id="totalBooks">0</h2></div>
+<div class="card"><p>Available Books</p><h2 id="availableBooks">0</h2></div>
+<div class="card"><p>Issued Books</p><h2 id="issuedBooks">0</h2></div>
+<div class="card"><p>Total Students</p><h2 id="totalStudents">0</h2></div>
+<div class="card"><p>Overdue Books</p><h2 id="overdueBooks">0</h2></div>
+<div class="card"><p>Total Fine</p><h2 id="totalFine">₹0</h2></div>
+</div>
+
+<div class="panel">
+<h3>Recent Transactions</h3><br>
+<table>
+<thead><tr><th>Transaction ID</th><th>Book</th><th>Student</th><th>Issue Date</th><th>Status</th></tr></thead>
+<tbody id="recentTransactions"></tbody>
+</table>
+</div>
+</section>
+
+<!-- BOOK MANAGEMENT -->
+<section id="books" class="page">
+<div class="panel">
+<h3>Book Inventory Management</h3>
+<div class="controls">
+<input id="bookSearch" placeholder="Search title, author..." oninput="renderBooks()">
+<select id="categoryFilter" onchange="renderBooks()">
+<option value="">All Categories</option>
+<option>Programming</option>
+<option>Science</option>
+<option>Mathematics</option>
+<option>Novel</option>
+<option>Technology</option>
+</select>
+<button class="primary" onclick="openBookModal()">+ Add Book</button>
+</div>
+<table>
+<thead><tr><th>ID</th><th>Title</th><th>Author</th><th>Category</th><th>Total</th><th>Available</th><th>Action</th></tr></thead>
+<tbody id="bookTable"></tbody>
+</table>
+</div>
+</section>
+
+<!-- STUDENTS -->
+<section id="students" class="page">
+<div class="panel">
+<h3>Student Management</h3>
+<div class="controls">
+<input id="studentSearch" placeholder="Search student..." oninput="renderStudents()">
+<button class="primary" onclick="addStudent()">+ Register Student</button>
+</div>
+<table>
+<thead><tr><th>Student ID</th><th>Name</th><th>Email</th><th>Phone</th></tr></thead>
+<tbody id="studentTable"></tbody>
+</table>
+</div>
+</section>
+
+<!-- ISSUE BOOKS -->
+<section id="issue" class="page">
+<div class="panel">
+<h3>Issue and Return Books</h3>
+<div class="controls">
+<button class="primary" onclick="openIssueModal()">+ Issue New Book</button>
+</div>
+<table>
+<thead><tr><th>Transaction</th><th>Book</th><th>Student</th><th>Issue Date</th><th>Due Date</th><th>Fine</th><th>Action</th></tr></thead>
+<tbody id="issueTable"></tbody>
+</table>
+</div>
+</section>
+
+<!-- TRANSACTIONS -->
+<section id="transactions" class="page">
+<div class="panel">
+<h3>Transaction History</h3>
+<div class="controls">
+<input id="transactionSearch" placeholder="Search transaction..." oninput="renderTransactions()">
+</div>
+<table>
+<thead><tr><th>ID</th><th>Book</th><th>Student</th><th>Issue Date</th><th>Due Date</th><th>Return Date</th><th>Status</th></tr></thead>
+<tbody id="transactionTable"></tbody>
+</table>
+</div>
+</section>
+
+<!-- REPORTS -->
+<section id="reports" class="page">
+<div class="report">
+<h2>Library Performance Report</h2>
+<p>Total Books</p><h1 id="reportBooks">0</h1><br>
+<p>Book Availability</p>
+<div class="bar"><div id="availabilityBar" style="width:0%"></div></div>
+<h3 id="availabilityText">0% Available</h3><br>
+<p>Total Students: <b id="reportStudents">0</b></p>
+<p>Total Transactions: <b id="reportTransactions">0</b></p>
+<p>Outstanding Fine: <b id="reportFine">₹0</b></p>
+<br>
+<button class="primary" onclick="window.print()">Print Report</button>
+</div>
+</section>
+
+</main>
+
+<!-- BOOK MODAL -->
+<div class="modal" id="bookModal">
+<div class="modal-content">
+<div class="modal-header">
+<h2 id="bookModalTitle">Add New Book</h2>
+<button class="close" onclick="closeModal('bookModal')">×</button>
+</div>
+<form id="bookForm">
+<input type="hidden" id="editBookId">
+<div class="form-group"><label>Book Title</label><input id="bookTitle" required></div>
+<div class="form-grid">
+<div class="form-group"><label>Author</label><input id="bookAuthor" required></div>
+<div class="form-group"><label>Category</label>
+<select id="bookCategory">
+<option>Programming</option><option>Science</option><option>Mathematics</option><option>Novel</option><option>Technology</option>
+</select></div>
+<div class="form-group"><label>ISBN</label><input id="bookISBN" required></div>
+<div class="form-group"><label>Total Copies</label><input type="number" id="bookCopies" min="1" required></div>
+</div>
+<button class="primary" type="submit">Save Book</button>
+</form>
+</div>
+</div>
+
+<!-- ISSUE MODAL -->
+<div class="modal" id="issueModal">
+<div class="modal-content">
+<div class="modal-header">
+<h2>Issue Book</h2>
+<button class="close" onclick="closeModal('issueModal')">×</button>
+</div>
+<form id="issueForm">
+<div class="form-group"><label>Select Book</label><select id="issueBook" required></select></div>
+<div class="form-group"><label>Select Student</label><select id="issueStudent" required></select></div>
+<div class="form-grid">
+<div class="form-group"><label>Issue Date</label><input type="date" id="issueDate" required></div>
+<div class="form-group"><label>Due Date</label><input type="date" id="dueDate" required></div>
+</div>
+<p>Late Fine: ₹10 per day</p><br>
+<button class="primary" type="submit">Confirm Issue</button>
+</form>
+</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+
+// DATABASE
+
+const defaultBooks=[
+{id:"B101",title:"Java Programming",author:"James Gosling",category:"Programming",isbn:"978100001",total:5,available:5},
+{id:"B102",title:"Python Basics",author:"Guido Rossum",category:"Programming",isbn:"978100002",total:4,available:4},
+{id:"B103",title:"Artificial Intelligence",author:"Stuart Russell",category:"Technology",isbn:"978100003",total:3,available:3},
+{id:"B104",title:"Data Structures",author:"Mark Allen",category:"Programming",isbn:"978100004",total:5,available:5},
+{id:"B105",title:"Mathematics",author:"RD Sharma",category:"Mathematics",isbn:"978100005",total:4,available:4},
+{id:"B106",title:"Physics",author:"HC Verma",category:"Science",isbn:"978100006",total:3,available:3}
+];
+
+let books=JSON.parse(localStorage.getItem("libBooks"))||defaultBooks;
+let students=JSON.parse(localStorage.getItem("libStudents"))||[];
+let transactions=JSON.parse(localStorage.getItem("libTransactions"))||[];
+
+function saveData(){
+localStorage.setItem("libBooks",JSON.stringify(books));
+localStorage.setItem("libStudents",JSON.stringify(students));
+localStorage.setItem("libTransactions",JSON.stringify(transactions));
+}
+
+function toast(msg){
+let t=document.getElementById("toast");
+t.innerText=msg;
+t.style.display="block";
+setTimeout(()=>t.style.display="none",2500);
+}
+
+function showPage(page,btn){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(page).classList.add("active");
+document.querySelectorAll(".sidebar button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+let titles={
+dashboard:"Library Dashboard",
+books:"Book Management",
+students:"Student Management",
+issue:"Issue and Return Books",
+transactions:"Transaction History",
+reports:"Library Reports"
+};
+document.getElementById("pageTitle").innerText=titles[page];
+refresh();
+}
+
+function closeModal(id){
+document.getElementById(id).style.display="none";
+}
+
+// BOOK MANAGEMENT
+
+function renderBooks(){
+let s=document.getElementById("bookSearch").value.toLowerCase();
+let c=document.getElementById("categoryFilter").value;
+
+document.getElementById("bookTable").innerHTML=books.filter(b=>
+(b.title.toLowerCase().includes(s)||b.author.toLowerCase().includes(s)||b.id.toLowerCase().includes(s))
+&&(!c||b.category===c)
+).map(b=>`
+<tr>
+<td>${b.id}</td><td>${b.title}</td><td>${b.author}</td>
+<td>${b.category}</td><td>${b.total}</td><td>${b.available}</td>
+<td>
+<button class="small" onclick="editBook('${b.id}')">Edit</button>
+<button class="danger" onclick="deleteBook('${b.id}')">Delete</button>
+</td>
+</tr>`).join("");
+}
+
+function openBookModal(){
+document.getElementById("bookForm").reset();
+document.getElementById("editBookId").value="";
+document.getElementById("bookModalTitle").innerText="Add New Book";
+document.getElementById("bookModal").style.display="flex";
+}
+
+function editBook(id){
+let b=books.find(x=>x.id===id);
+if(!b)return;
+document.getElementById("editBookId").value=id;
+document.getElementById("bookTitle").value=b.title;
+document.getElementById("bookAuthor").value=b.author;
+document.getElementById("bookCategory").value=b.category;
+document.getElementById("bookISBN").value=b.isbn;
+document.getElementById("bookCopies").value=b.total;
+document.getElementById("bookModalTitle").innerText="Edit Book";
+document.getElementById("bookModal").style.display="flex";
+}
+
+document.getElementById("bookForm").addEventListener("submit",e=>{
+e.preventDefault();
+let id=document.getElementById("editBookId").value;
+let total=Number(document.getElementById("bookCopies").value);
+let old=books.find(b=>b.id===id);
+let issued=old?old.total-old.available:0;
+
+if(old&&total<issued)return toast("Copies cannot be less than issued copies");
+
+let data={
+id:id||"B"+Date.now(),
+title:document.getElementById("bookTitle").value.trim(),
+author:document.getElementById("bookAuthor").value.trim(),
+category:document.getElementById("bookCategory").value,
+isbn:document.getElementById("bookISBN").value.trim(),
+total,
+available:total-issued
+};
+
+if(old)Object.assign(old,data);
+else books.push(data);
+
+saveData();closeModal("bookModal");refresh();
+toast(old?"Book updated!":"Book added successfully!");
+});
+
+function deleteBook(id){
+let b=books.find(x=>x.id===id);
+if(!b)return;
+if(b.available!==b.total)return toast("Return all issued copies first");
+if(!confirm("Delete this book?"))return;
+books=books.filter(x=>x.id!==id);
+saveData();refresh();toast("Book deleted!");
+}
+
+// STUDENT MANAGEMENT
+
+function addStudent(){
+let name=prompt("Enter student name:");
+if(!name||!name.trim())return;
+let email=prompt("Enter student email:")||"Not provided";
+let phone=prompt("Enter phone number:")||"Not provided";
+
+students.push({
+id:"S"+Date.now(),name:name.trim(),email,phone
+});
+
+saveData();refresh();toast("Student registered!");
+}
+
+function renderStudents(){
+let s=document.getElementById("studentSearch").value.toLowerCase();
+document.getElementById("studentTable").innerHTML=students.filter(x=>
+x.name.toLowerCase().includes(s)||x.id.toLowerCase().includes(s)
+).map(x=>`
+<tr><td>${x.id}</td><td>${x.name}</td><td>${x.email}</td><td>${x.phone}</td></tr>
+`).join("");
+}
+
+// ISSUE BOOK
+
+function openIssueModal(){
+let available=books.filter(b=>b.available>0);
+if(!available.length)return toast("No books available");
+
+if(!students.length)return toast("Register a student first");
+
+document.getElementById("issueBook").innerHTML=available.map(b=>
+`<option value="${b.id}">${b.title} (${b.available} available)</option>`).join("");
+
+document.getElementById("issueStudent").innerHTML=students.map(s=>
+`<option value="${s.id}">${s.name}</option>`).join("");
+
+let today=new Date().toISOString().split("T")[0];
+let due=new Date();due.setDate(due.getDate()+14);
+
+document.getElementById("issueDate").value=today;
+document.getElementById("issueDate").min=today;
+document.getElementById("dueDate").value=due.toISOString().split("T")[0];
+document.getElementById("dueDate").min=today;
+
+document.getElementById("issueModal").style.display="flex";
+}
+
+document.getElementById("issueForm").addEventListener("submit",e=>{
+e.preventDefault();
+
+let book=books.find(b=>b.id===document.getElementById("issueBook").value);
+let student=students.find(s=>s.id===document.getElementById("issueStudent").value);
+let issue=document.getElementById("issueDate").value;
+let due=document.getElementById("dueDate").value;
+
+if(!book||!student||book.available<1)return toast("Book unavailable");
+if(new Date(due)<=new Date(issue))return toast("Due date must be after issue date");
+
+transactions.push({
+id:"T"+Date.now(),
+bookId:book.id,
+bookTitle:book.title,
+studentId:student.id,
+studentName:student.name,
+issueDate:issue,
+dueDate:due,
+returnDate:"",
+status:"Issued",
+fine:0
+});
+
+book.available--;
+
+saveData();closeModal("issueModal");e.target.reset();
+refresh();toast("Book issued successfully!");
+});
+
+// RETURN BOOK AND FINE
+
+function calculateFine(t){
+if(t.status==="Returned")return t.fine;
+let due=new Date(t.dueDate+"T00:00:00");
+let today=new Date();
+today.setHours(0,0,0,0);
+let late=Math.max(0,Math.floor((today-due)/86400000));
+return late*10;
+}
+
+function returnBook(id){
+let t=transactions.find(x=>x.id===id);
+if(!t||t.status==="Returned")return;
+
+let fine=calculateFine(t);
+let message="Return this book?";
+if(fine>0)message+="\nLate fine: ₹"+fine;
+
+if(!confirm(message))return;
+
+t.fine=fine;
+t.returnDate=new Date().toISOString().split("T")[0];
+t.status="Returned";
+
+let book=books.find(b=>b.id===t.bookId);
+if(book)book.available++;
+
+saveData();refresh();
+toast("Book returned successfully! Fine: ₹"+fine);
+}
+
+// ISSUE TABLE
+
+function renderIssue(){
+let active=transactions.filter(t=>t.status==="Issued");
+
+document.getElementById("issueTable").innerHTML=active.map(t=>{
+let fine=calculateFine(t);
+let status=fine>0?"Overdue":"Issued";
+return `
+<tr>
+<td>${t.id}</td><td>${t.bookTitle}</td><td>${t.studentName}</td>
+<td>${t.issueDate}</td><td>${t.dueDate}</td>
+<td>₹${fine}</td>
+<td><span class="status ${status}">${status}</span></td>
+<td><button class="small" onclick="returnBook('${t.id}')">Return</button></td>
+</tr>`;
+}).join("");
+}
+
+// TRANSACTION HISTORY
+
+function renderTransactions(){
+let s=document.getElementById("transactionSearch").value.toLowerCase();
+
+document.getElementById("transactionTable").innerHTML=transactions.filter(t=>
+t.id.toLowerCase().includes(s)||t.bookTitle.toLowerCase().includes(s)||t.studentName.toLowerCase().includes(s)
+).slice().reverse().map(t=>`
+<tr>
+<td>${t.id}</td><td>${t.bookTitle}</td><td>${t.studentName}</td>
+<td>${t.issueDate}</td><td>${t.dueDate}</td>
+<td>${t.returnDate||"Pending"}</td>
+<td><span class="status ${t.status}">${t.status}</span></td>
+</tr>`).join("");
+}
+
+// DASHBOARD
+
+function renderDashboard(){
+let total=books.reduce((s,b)=>s+b.total,0);
+let available=books.reduce((s,b)=>s+b.available,0);
+let issued=transactions.filter(t=>t.status==="Issued").length;
+let overdue=transactions.filter(t=>t.status==="Issued"&&calculateFine(t)>0).length;
+let fine=transactions.reduce((s,t)=>s+calculateFine(t),0);
+
+document.getElementById("totalBooks").innerText=total;
+document.getElementById("availableBooks").innerText=available;
+document.getElementById("issuedBooks").innerText=issued;
+document.getElementById("totalStudents").innerText=students.length;
+document.getElementById("overdueBooks").innerText=overdue;
+document.getElementById("totalFine").innerText="₹"+fine;
+
+document.getElementById("recentTransactions").innerHTML=
+transactions.slice(-5).reverse().map(t=>`
+<tr><td>${t.id}</td><td>${t.bookTitle}</td><td>${t.studentName}</td><td>${t.issueDate}</td><td>${t.status}</td></tr>
+`).join("");
+}
+
+// REPORTS
+
+function renderReports(){
+let total=books.reduce((s,b)=>s+b.total,0);
+let available=books.reduce((s,b)=>s+b.available,0);
+let percent=total?Math.round(available/total*100):0;
+let fine=transactions.reduce((s,t)=>s+calculateFine(t),0);
+
+document.getElementById("reportBooks").innerText=total;
+document.getElementById("availabilityBar").style.width=percent+"%";
+document.getElementById("availabilityText").innerText=percent+"% Available";
+document.getElementById("reportStudents").innerText=students.length;
+document.getElementById("reportTransactions").innerText=transactions.length;
+document.getElementById("reportFine").innerText="₹"+fine;
+}
+
+// REFRESH
+
+function refresh(){
+renderBooks();
+renderStudents();
+renderIssue();
+renderTransactions();
+renderDashboard();
+renderReports();
+}
+
+refresh();
+
+</script>
+</body>
+</html>
